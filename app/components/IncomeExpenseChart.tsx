@@ -9,6 +9,12 @@ type Tx = {
   date: string; // YYYY-MM-DD
 };
 
+const fmt = new Intl.NumberFormat("th-TH", {
+  style: "currency",
+  currency: "THB",
+  maximumFractionDigits: 0,
+});
+
 export default function IncomeExpenseChart({
   transactions,
   mode = "monthly",
@@ -16,64 +22,168 @@ export default function IncomeExpenseChart({
 }: {
   transactions: Tx[];
   mode?: "monthly" | "yearly";
-  year?: number; // used for monthly mode
+  year?: number;
 }) {
   const series = useMemo(() => {
     if (mode === "yearly") {
       const map = new Map<number, { income: number; expense: number }>();
-      for (const t of transactions) {
-        const y = new Date(t.date).getFullYear();
+      for (const tx of transactions) {
+        const y = new Date(tx.date).getFullYear();
         const cur = map.get(y) ?? { income: 0, expense: 0 };
-        if (t.type === "income") cur.income += t.amount;
-        else cur.expense += t.amount;
+        if (tx.type === "income") cur.income += tx.amount;
+        else cur.expense += tx.amount;
         map.set(y, cur);
       }
-      const years = Array.from(map.keys()).sort((a, b) => a - b).slice(-6); // last 6 years
-      return years.map((y) => ({ label: String(y), income: map.get(y)!.income, expense: map.get(y)!.expense }));
+      const years = Array.from(map.keys()).sort((a, b) => a - b).slice(-6);
+      return years.map((y) => ({
+        label: String(y),
+        income: map.get(y)!.income,
+        expense: map.get(y)!.expense,
+      }));
     }
 
-    // monthly
     const y = year ?? new Date().getFullYear();
-  const months = Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }));
-    for (const t of transactions) {
-      const d = new Date(t.date);
+    const months = Array.from({ length: 12 }, () => ({ income: 0, expense: 0 }));
+    for (const tx of transactions) {
+      const d = new Date(tx.date);
       if (d.getFullYear() !== y) continue;
       const m = d.getMonth();
-      if (t.type === "income") months[m].income += t.amount;
-      else months[m].expense += t.amount;
+      if (tx.type === "income") months[m].income += tx.amount;
+      else months[m].expense += tx.amount;
     }
-    return months.map((m, i) => ({ label: new Date(y, i, 1).toLocaleString(undefined, { month: "short" }), income: m.income, expense: m.expense }));
+    return months.map((m, i) => ({
+      label: new Date(y, i, 1).toLocaleString("th-TH", { month: "short" }),
+      income: m.income,
+      expense: m.expense,
+    }));
   }, [transactions, mode, year]);
 
+  const VW = 600;
+  const VH = 220;
+  const padX = 8;
+  const padY = 30;
+  const innerW = VW - padX * 2;
+  const innerH = VH - padY * 2;
+
   const max = Math.max(1, ...series.flatMap((s) => [s.income, s.expense]));
-  const w = 600;
-  const h = 200;
-  const pad = 36;
-  const innerW = w - pad * 2;
-  const innerH = h - pad * 2;
-  const barWidth = innerW / series.length / 2.5;
+  const colW = innerW / series.length;
+  const barW = Math.max(4, Math.min(20, colW / 2.6));
+  const gap = barW * 0.3;
+
+  const hasAny = series.some((s) => s.income > 0 || s.expense > 0);
+
+  if (!hasAny) {
+    return (
+      <div className="flex h-32 items-center justify-center rounded-xl bg-muted/30 text-sm text-muted-foreground">
+        ยังไม่มีข้อมูล
+      </div>
+    );
+  }
 
   return (
-    <div className="w-full overflow-auto">
-      <svg width={Math.min(w, Math.max(400, series.length * 50))} height={h}>
-        <g transform={`translate(${pad}, ${pad})`}>
+    <div className="w-full">
+      {/* Legend */}
+      <div className="mb-2 flex items-center gap-4 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-emerald-500" />
+          รายรับ
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-rose-500" />
+          รายจ่าย
+        </span>
+      </div>
+      <svg
+        viewBox={`0 0 ${VW} ${VH}`}
+        className="w-full"
+        aria-label="income expense chart"
+      >
+        {/* Horizontal grid lines */}
+        {[0.25, 0.5, 0.75, 1].map((f) => {
+          const y = padY + innerH * (1 - f);
+          return (
+            <line
+              key={f}
+              x1={padX}
+              y1={y}
+              x2={VW - padX}
+              y2={y}
+              stroke="#e5e7eb"
+              strokeWidth={1}
+            />
+          );
+        })}
+
+        <g transform={`translate(${padX}, ${padY})`}>
           {series.map((s, i) => {
-            const x = (i * innerW) / series.length;
-            const incomeH = (s.income / max) * innerH;
-            const expenseH = (s.expense / max) * innerH;
-            const fmt = new Intl.NumberFormat("th-TH", { style: "currency", currency: "THB", maximumFractionDigits: 0 });
+            const cx = (i + 0.5) * colW;
+            const incH = (s.income / max) * innerH;
+            const expH = (s.expense / max) * innerH;
+            const incX = cx - barW - gap / 2;
+            const expX = cx + gap / 2;
+
             return (
-              <g key={s.label} transform={`translate(${x},0)`}> 
-                <rect x={0} y={innerH - incomeH} width={barWidth} height={incomeH} rx={4} fill="#10b981" />
-                {s.income > 0 ? (
-                  <text x={barWidth / 2} y={innerH - incomeH - 6} fontSize={10} textAnchor="middle" fill="#065f46">{fmt.format(s.income)}</text>
-                ) : null}
-                <rect x={barWidth + 4} y={innerH - expenseH} width={barWidth} height={expenseH} rx={4} fill="#ef4444" />
-                {s.expense > 0 ? (
-                  <text x={barWidth + 4 + barWidth / 2} y={innerH - expenseH - 6} fontSize={10} textAnchor="middle" fill="#7f1d1d">{fmt.format(s.expense)}</text>
-                ) : null}
-                <text x={barWidth / 2} y={innerH + 16} fontSize={10} textAnchor="middle" fill="#111827">{s.label}</text>
-                <text x={(barWidth * 3) / 2 + 4} y={innerH + 16} fontSize={10} textAnchor="middle" fill="#111827" style={{ display: 'none' }} />
+              <g key={s.label}>
+                {/* income bar */}
+                {s.income > 0 && (
+                  <>
+                    <rect
+                      x={incX}
+                      y={innerH - incH}
+                      width={barW}
+                      height={incH}
+                      rx={3}
+                      fill="#10b981"
+                    />
+                    {incH > 18 && (
+                      <text
+                        x={incX + barW / 2}
+                        y={innerH - incH - 4}
+                        fontSize={9}
+                        textAnchor="middle"
+                        fill="#065f46"
+                      >
+                        {fmt.format(s.income)}
+                      </text>
+                    )}
+                  </>
+                )}
+
+                {/* expense bar */}
+                {s.expense > 0 && (
+                  <>
+                    <rect
+                      x={expX}
+                      y={innerH - expH}
+                      width={barW}
+                      height={expH}
+                      rx={3}
+                      fill="#ef4444"
+                    />
+                    {expH > 18 && (
+                      <text
+                        x={expX + barW / 2}
+                        y={innerH - expH - 4}
+                        fontSize={9}
+                        textAnchor="middle"
+                        fill="#7f1d1d"
+                      >
+                        {fmt.format(s.expense)}
+                      </text>
+                    )}
+                  </>
+                )}
+
+                {/* x-axis label */}
+                <text
+                  x={cx}
+                  y={innerH + 16}
+                  fontSize={10}
+                  textAnchor="middle"
+                  fill="#6b7280"
+                >
+                  {s.label}
+                </text>
               </g>
             );
           })}

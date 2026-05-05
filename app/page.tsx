@@ -36,6 +36,8 @@ import {
   Save,
   Image as ImageIcon,
   Check,
+  Trash2,
+  Download,
 } from "lucide-react";
 import IncomeExpenseChart from "./components/IncomeExpenseChart";
 
@@ -97,6 +99,8 @@ export default function FinanceManagerPage() {
   const [description, setDescription] = useState<string>("");
   const [receipt, setReceipt] = useState<string | null>(null);
   const [filter, setFilter] = useState<"all" | TxType>("all");
+  const [dateFrom, setDateFrom] = useState<string>("");
+  const [dateTo, setDateTo] = useState<string>("");
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [chartMode, setChartMode] = useState<"monthly" | "yearly">("monthly");
   const [chartYear, setChartYear] = useState<number>(new Date().getFullYear());
@@ -252,10 +256,38 @@ export default function FinanceManagerPage() {
     addToast(t(locale, "messages.saved", "บันทึกรายการสำเร็จ"), "success");
   };
 
+  const deleteTransaction = (id: string) => {
+    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+    addToast(t(locale, "messages.deleted", "ลบรายการเรียบร้อย"), "success");
+  };
+
+  const exportCSV = () => {
+    const headers = ["วันที่", "ประเภท", "หมวดหมู่", "จำนวนเงิน", "รายละเอียด"];
+    const rows = transactions.map((tx) => [
+      tx.date,
+      tx.type === "income" ? "รายรับ" : "รายจ่าย",
+      tx.category,
+      String(tx.amount),
+      tx.description || "",
+    ]);
+    const csv = [headers, ...rows]
+      .map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `onesaving-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const filteredTx = useMemo(() => {
-    if (filter === "all") return transactions;
-    return transactions.filter((t) => t.type === filter);
-  }, [transactions, filter]);
+    let result = filter === "all" ? transactions : transactions.filter((tx) => tx.type === filter);
+    if (dateFrom) result = result.filter((tx) => tx.date >= dateFrom);
+    if (dateTo) result = result.filter((tx) => tx.date <= dateTo);
+    return result;
+  }, [transactions, filter, dateFrom, dateTo]);
 
   const totalIncome = useMemo(
     () =>
@@ -272,6 +304,19 @@ export default function FinanceManagerPage() {
     [transactions]
   );
   const balance = totalIncome - totalExpense;
+
+  const categoryBreakdown = useMemo(() => {
+    const map = new Map<string, { income: number; expense: number }>();
+    for (const tx of transactions) {
+      const cur = map.get(tx.category) ?? { income: 0, expense: 0 };
+      if (tx.type === "income") cur.income += tx.amount;
+      else cur.expense += tx.amount;
+      map.set(tx.category, cur);
+    }
+    return Array.from(map.entries())
+      .map(([cat, vals]) => ({ cat, income: vals.income, expense: vals.expense, total: vals.income + vals.expense }))
+      .sort((a, b) => b.total - a.total);
+  }, [transactions]);
 
   const onSelectFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -538,21 +583,61 @@ export default function FinanceManagerPage() {
 
           {/* View Tab */}
           <TabsContent value="view" className="mt-6">
-            <div className="mb-4 max-w-xs">
-              <Label htmlFor="filter">กรองตาม</Label>
-              <Select
-                value={filter}
-                onValueChange={(v: "all" | TxType) => setFilter(v)}
-              >
-                <SelectTrigger id="filter" className="mt-2">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">ทั้งหมด</SelectItem>
-                  <SelectItem value="income">รายรับ</SelectItem>
-                  <SelectItem value="expense">รายจ่าย</SelectItem>
-                </SelectContent>
-              </Select>
+            <div className="mb-4 flex flex-wrap items-end gap-3">
+              <div className="min-w-[140px]">
+                <Label htmlFor="filter">{t(locale, "view.filterType", "กรองตาม")}</Label>
+                <Select
+                  value={filter}
+                  onValueChange={(v: "all" | TxType) => setFilter(v)}
+                >
+                  <SelectTrigger id="filter" className="mt-2">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t(locale, "view.all", "ทั้งหมด")}</SelectItem>
+                    <SelectItem value="income">{t(locale, "type.income", "รายรับ")}</SelectItem>
+                    <SelectItem value="expense">{t(locale, "type.expense", "รายจ่าย")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="dateFrom">{t(locale, "view.from", "ตั้งแต่วันที่")}</Label>
+                <Input
+                  id="dateFrom"
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="mt-2 w-40"
+                />
+              </div>
+              <div>
+                <Label htmlFor="dateTo">{t(locale, "view.to", "ถึงวันที่")}</Label>
+                <Input
+                  id="dateTo"
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="mt-2 w-40"
+                />
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                {(dateFrom || dateTo || filter !== "all") && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => { setFilter("all"); setDateFrom(""); setDateTo(""); }}
+                  >
+                    {t(locale, "buttons.clearFilter", "ล้างตัวกรอง")}
+                  </Button>
+                )}
+                <Button
+                  className="gap-2 bg-sky-600 text-white hover:bg-sky-700"
+                  onClick={exportCSV}
+                  disabled={transactions.length === 0}
+                >
+                  <Download className="h-4 w-4" />
+                  <span className="hidden sm:inline">{t(locale, "buttons.exportCSV", "Export CSV")}</span>
+                </Button>
+              </div>
             </div>
 
             {filteredTx.length === 0 ? (
@@ -561,35 +646,44 @@ export default function FinanceManagerPage() {
               </div>
             ) : (
               <div className="grid gap-4">
-                {filteredTx.map((t) => (
-                  <Card key={t.id} className="transition hover:shadow-lg">
+                {filteredTx.map((tx) => (
+                  <Card key={tx.id} className="transition hover:shadow-lg">
                     <CardContent className="flex items-center justify-between gap-4 p-5">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="text-base font-semibold text-foreground">
-                          {t.description || t.category}
+                          {tx.description || tx.category}
                         </div>
                         <div className="mt-1 text-sm text-muted-foreground">
-                          {t.category} •{" "}
-                          {new Date(t.date).toLocaleDateString("th-TH")}
+                          {tx.category} •{" "}
+                          {new Date(tx.date).toLocaleDateString("th-TH")}
                         </div>
-                        {t.receipt ? (
+                        {tx.receipt ? (
                           <button
                             className="mt-3 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"
-                            onClick={() => setImagePreview(t.receipt!)}
+                            onClick={() => setImagePreview(tx.receipt!)}
                           >
-                            <ImageIcon className="h-4 w-4" /> ดูใบเสร็จ
+                            <ImageIcon className="h-4 w-4" /> {t(locale, "buttons.viewReceipt", "ดูใบเสร็จ")}
                           </button>
                         ) : null}
                       </div>
-                      <div
-                        className={`shrink-0 text-right text-lg font-bold ${
-                          t.type === "income"
-                            ? "text-emerald-600"
-                            : "text-rose-600"
-                        }`}
-                      >
-                        {t.type === "income" ? "+" : "-"}
-                        {THB.format(t.amount)}
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`shrink-0 text-right text-lg font-bold ${
+                            tx.type === "income"
+                              ? "text-emerald-600"
+                              : "text-rose-600"
+                          }`}
+                        >
+                          {tx.type === "income" ? "+" : "-"}
+                          {THB.format(tx.amount)}
+                        </div>
+                        <button
+                          onClick={() => deleteTransaction(tx.id)}
+                          className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                          title={t(locale, "buttons.delete", "ลบ")}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
                       </div>
                     </CardContent>
                   </Card>
@@ -687,6 +781,42 @@ export default function FinanceManagerPage() {
                   year={chartYear}
                 />
               </div>
+
+              {/* Category Breakdown */}
+              {categoryBreakdown.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="mb-4 text-base font-semibold">
+                    {t(locale, "summary.byCategory", "สรุปตามหมวดหมู่")}
+                  </h3>
+                  <div className="space-y-3">
+                    {categoryBreakdown.map(({ cat, income, expense, total }) => {
+                      const maxTotal = categoryBreakdown[0].total;
+                      const pct = Math.round((total / maxTotal) * 100);
+                      return (
+                        <div key={cat} className="space-y-1">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="font-medium">{cat}</span>
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                              {income > 0 && (
+                                <span className="text-emerald-600">+{THB.format(income)}</span>
+                              )}
+                              {expense > 0 && (
+                                <span className="text-rose-600">-{THB.format(expense)}</span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-muted/40">
+                            <div
+                              className="h-2 rounded-full bg-gradient-to-r from-indigo-500 to-purple-500 transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </TabsContent>
         </Tabs>
 

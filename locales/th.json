@@ -4,18 +4,69 @@
   },
   "page": {
     "add": "เพิ่มรายการ",
+    "addDescription": "บันทึกข้อมูลรายรับ/รายจ่าย พร้อมแนบสลิปได้",
     "view": "ดูรายการ",
     "summary": "สรุปยอด"
+  },
+  "form": {
+    "type": "ประเภท",
+    "amount": "จำนวนเงิน",
+    "category": "หมวดหมู่",
+    "date": "วันที่",
+    "description": "รายละเอียด"
+  },
+  "type": {
+    "income": "รายรับ",
+    "expense": "รายจ่าย"
+  },
+  "placeholders": {
+    "amount": "กรอกจำนวนเงิน",
+    "uploadHelp": "คลิกเพื่อเลือกไฟล์หรือวางไฟล์ที่นี่",
+    "newCategory": "เพิ่มหมวดใหม่"
   },
   "buttons": {
     "save": "บันทึก",
     "close": "ปิด",
+    "add": "เพิ่ม",
+    "edit": "แก้ไข",
+    "delete": "ลบ",
+    "cancel": "ยกเลิก",
     "manageCategories": "จัดการหมวดหมู่",
-    "add": "เพิ่ม"
+    "exportCSV": "Export CSV",
+    "clearFilter": "ล้างตัวกรอง",
+    "viewReceipt": "ดูใบเสร็จ"
+  },
+  "view": {
+    "filterType": "กรองตาม",
+    "all": "ทั้งหมด",
+    "from": "ตั้งแต่วันที่",
+    "to": "ถึงวันที่"
   },
   "messages": {
     "saved": "บันทึกรายการสำเร็จ",
+    "deleted": "ลบรายการเรียบร้อย",
     "missingFields": "กรุณากรอกข้อมูลให้ครบ",
-    "invalidAmount": "จำนวนเงินไม่ถูกต้อง"
+    "invalidAmount": "จำนวนเงินไม่ถูกต้อง",
+    "categoryAdded": "เพิ่มหมวดหมู่เรียบร้อย",
+    "categoryEdited": "แก้ไขหมวดหมู่เรียบร้อย",
+    "categoryDeleted": "ลบหมวดหมู่เรียบร้อย",
+    "categoryEmpty": "กรุณากรอกชื่อหมวดหมู่"
+  },
+  "summary": {
+    "incomeTotal": "รายรับทั้งหมด",
+    "expenseTotal": "รายจ่ายทั้งหมด",
+    "balance": "ยอดคงเหลือ",
+    "byCategory": "สรุปตามหมวดหมู่"
+  },
+  "chart": {
+    "monthly": "รายเดือน",
+    "yearly": "รายปี"
+  },
+  "dialog": {
+    "receipt": "ใบเสร็จ",
+    "manageCategories": "จัดการหมวดหมู่"
+  },
+  "empty": {
+    "noTransactions": "ยังไม่มีรายการ"
   }
 }

@@ -4,19 +4,69 @@
   },
   "page": {
     "add": "Add Transaction",
+    "addDescription": "Record income/expense and attach receipts",
     "view": "View Transactions",
     "summary": "Summary"
-    
+  },
+  "form": {
+    "type": "Type",
+    "amount": "Amount",
+    "category": "Category",
+    "date": "Date",
+    "description": "Description"
+  },
+  "type": {
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "placeholders": {
+    "amount": "Enter amount",
+    "uploadHelp": "Click to select a file or drag and drop",
+    "newCategory": "New category name"
   },
   "buttons": {
     "save": "Save",
     "close": "Close",
-    "manageCategories": "Manage categories",
-    "add": "Add"
+    "add": "Add",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "manageCategories": "Manage Categories",
+    "exportCSV": "Export CSV",
+    "clearFilter": "Clear Filter",
+    "viewReceipt": "View Receipt"
+  },
+  "view": {
+    "filterType": "Filter by",
+    "all": "All",
+    "from": "From date",
+    "to": "To date"
   },
   "messages": {
     "saved": "Transaction saved",
+    "deleted": "Transaction deleted",
     "missingFields": "Please fill in all required fields",
-    "invalidAmount": "Invalid amount"
-  } 
+    "invalidAmount": "Invalid amount",
+    "categoryAdded": "Category added",
+    "categoryEdited": "Category updated",
+    "categoryDeleted": "Category deleted",
+    "categoryEmpty": "Please enter a category name"
+  },
+  "summary": {
+    "incomeTotal": "Total Income",
+    "expenseTotal": "Total Expense",
+    "balance": "Balance",
+    "byCategory": "Breakdown by Category"
+  },
+  "chart": {
+    "monthly": "Monthly",
+    "yearly": "Yearly"
+  },
+  "dialog": {
+    "receipt": "Receipt",
+    "manageCategories": "Manage Categories"
+  },
+  "empty": {
+    "noTransactions": "No transactions yet"
+  }
 }
